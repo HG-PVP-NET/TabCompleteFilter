@@ -16,12 +16,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class CoreUtil {
-  private final static int mcVersion = Integer.parseInt(getMajorVersion(Bukkit.getVersion()).substring(2));
+  private static final boolean HEX_COLORS_SUPPORTED = supportsHexColors();
   private final static Pattern hexPattern = Pattern.compile("\\&#[a-fA-F0-9]{6}");
 
   public static String parseColor(String text) {
     if (text == null) return "";
-    if (isSupported(16)) {
+    if (HEX_COLORS_SUPPORTED) {
       Matcher matcher = hexPattern.matcher(text);
       while (matcher.find()) {
         String color = text.substring(matcher.start(), matcher.end()).replaceAll("&", "");
@@ -32,22 +32,14 @@ public class CoreUtil {
     return ChatColor.translateAlternateColorCodes('&', text);
   }
 
-  private static String getMajorVersion(String version) {
-    if (version == null) return null;
-    int index = version.lastIndexOf("MC:");
-    if (index != -1) {
-      version = version.substring(index + 4, version.length() - 1);
-    } else if (version.endsWith("SNAPSHOT")) {
-      index = version.indexOf('-');
-      version = version.substring(0, index);
+  // Check the actual capability; Minecraft 26.x no longer uses the 1.x numbering.
+  private static boolean supportsHexColors() {
+    try {
+      ChatColor.class.getMethod("of", String.class);
+      return true;
+    } catch (NoSuchMethodException ignored) {
+      return false;
     }
-    int lastDot = version.lastIndexOf('.');
-    if (version.indexOf('.') != lastDot) version = version.substring(0, lastDot);
-    return version;
-  }
-
-  public static boolean isSupported(int version) {
-    return mcVersion >= version;
   }
 
   public static boolean isPositiveInt(String input) {
